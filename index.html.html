@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ส่งกำลังใจให้นะ</title>
+<meta name="claude:search" content="เว็บส่งกำลังใจภาษาไทยแบบเล่นได้ มีหัวใจโปรยลงมาและกองที่พื้น ลากเพื่อปัด แตะเพื่อจุดพลุหัวใจ และมีจดหมายให้กำลังใจกับปุ่มตอบรับที่วิ่งหนี">
+<link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Mali:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:#4a0d2e;color:#fff0f3;font-family:Mali,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:none;padding:0 20px}
+h1{margin:0;font-family:'Cherry Bomb One',Mali,cursive;font-weight:400;color:#ffc2d1;font-size:clamp(2.4rem,11vw,5rem);line-height:1.2}
+p{margin:0}
+button{pointer-events:auto;font:700 1.05rem Mali,sans-serif;border:0;border-radius:40px;padding:12px 26px;background:#ff4d77;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd166}
+#card{display:none;pointer-events:auto;background:#fff0f3;color:#4a0d2e;border-radius:12px;padding:24px;max-width:340px;width:100%;box-sizing:border-box;line-height:1.8}
+#card{position:relative;top:0;padding:36px 24px 8px;border-radius:6px;background:#fffaf4;box-shadow:0 0 0 8px #fffaf4,0 0 0 9px #ffc2d1,0 18px 40px 8px rgba(30,0,15,.45);animation:up .9s ease-out backwards}
+@keyframes up{from{top:120px;opacity:0}}
+#env{display:none;position:relative;z-index:0;width:260px;height:170px;margin-top:90px;background:#e8849f;border-radius:0 0 12px 12px}
+#env i{position:absolute;inset:0}
+#env .p{inset:10px 16px;background:#fffaf4;border-radius:6px;z-index:1;animation:rise .9s .8s ease-in-out forwards}
+#env .f{z-index:2;background:#ffc2d1;border-radius:0 0 12px 12px;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+#env .l{bottom:45%;z-index:3;background:#ffdbe4;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;animation:flap .7s .2s ease-in-out forwards}
+@keyframes flap{50%{z-index:3}51%{z-index:0}to{transform:rotateX(180deg);z-index:0}}
+@keyframes rise{to{transform:translateY(-100px)}}
+@media (prefers-reduced-motion:reduce){#card{animation:none}}
+#card.done{padding:48px 24px;min-height:240px;align-content:center;text-align:center;font-size:1.5rem}
+#no{background:#8a6a7a;transition:transform .2s}
+#back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:16px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#fff0f3;color:#4a0d2e;border-radius:50%}
+.row{margin-bottom:48px}
+.row{display:flex;gap:12px;justify-content:center;margin-top:16px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+<div id="intro">
+<h1 lang="en">Never<br>Give up !!</h1>
+<p>ลากนิ้วเพื่อปัดหัวใจ แตะเพื่อดูข้อความ
+</div>
+<button id="open">💌 เปิดจดหมาย</button>
+<div id="env" aria-hidden="true"><i class="p"></i><i class="f"></i><i class="l"></i></div>
+<div id="card">
+<p id="msg">ถึง แฟนนนน<br>เหนื่อยอ้ะป่าววว<br>ค้ากอดเติมมพลังงงงให้แฟน</p>
+<div class="row"><button id="yes">กอดเลย</button><button id="no">ม่ายยยย</button></div>
+<button id="back" aria-label="กลับ" title="กลับ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const colors=['#ff4d77','#ff8fab','#ffc2d1','#ffd166','#e5383b'];
+let W,H,hearts=[],pile,px=null,py=null;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;pile=new Array(Math.ceil(W/12)).fill(0)}
+addEventListener('resize',size);size();
+function make(px_,py_,burst){
+const a=Math.random()*6.28,v=2+Math.random()*5;
+const k=Math.random()<.35;
+return{k,x:px_,y:py_,s:6+Math.random()*9,vx:burst?Math.cos(a)*v:0,vy:burst?Math.sin(a)*v:.7+Math.random(),c:k?['#5fbf6a','#8fd978','#3fa66b'][Math.random()*3|0]:colors[Math.random()*colors.length|0],p:Math.random()*6.28,burst}
+}
+function clover(s){
+x.strokeStyle=x.fillStyle;x.lineWidth=s*.18;x.lineCap='round';x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(0,s*.8,s*.5,s*1.3);x.stroke();
+for(let i=0;i<4;i++){x.save();x.rotate(i*Math.PI/2+Math.PI/4);x.translate(0,-s*.18);x.beginPath();x.moveTo(0,0);
+x.bezierCurveTo(-s*.55,-s*.4,-s*.85,-s*1.55,0,-s*1.05);x.bezierCurveTo(s*.85,-s*1.55,s*.55,-s*.4,0,0);x.fill();x.restore()}
+}
+function heart(h,y){
+const s=h.s;x.save();x.translate(h.x,y);x.rotate(Math.sin(h.p)*.3);x.fillStyle=h.c;
+if(h.k){clover(s*1.2);x.restore();return}
+x.beginPath();
+x.moveTo(0,s*.8);x.bezierCurveTo(-s*1.6,-s*.2,-s*.7,-s*1.2,0,-s*.4);x.bezierCurveTo(s*.7,-s*1.2,s*1.6,-s*.2,0,s*.8);x.fill();x.restore()
+}
+let landed=[];
+function burst(a,b,n){for(let i=0;i<n;i++)hearts.push(make(a,b,true))}
+const words=['สู้ ๆ','เก่งมาก','ซู่ ซู่','คนเก่งง'];let w=0;
+function word(a,b){
+const d=document.createElement('div');d.textContent=words[w++%words.length];
+d.style.cssText=`position:fixed;left:${Math.min(W-90,Math.max(90,a))}px;top:${b}px;transform:translate(-50%,-50%);font:700 2.4rem Mali,sans-serif;color:#a8d8ff;text-shadow:0 2px 8px #4a0d2e;white-space:nowrap;pointer-events:none;z-index:5;transition:opacity 1s,margin 1s`;
+document.body.append(d);
+setTimeout(()=>{d.style.opacity=0;d.style.marginTop='-60px'},50);
+setTimeout(()=>d.remove(),1100)
+}
+c.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;word(px,py)});
+c.addEventListener('pointermove',e=>{
+const dx=px===null?0:e.clientX-px;px=e.clientX;py=e.clientY;
+for(const h of hearts)if(Math.hypot(h.x-px,h.y-py)<70){h.vx+=dx*.15;h.vy-=1;h.burst=true}
+const keep=[];
+for(const h of landed){if(Math.hypot(h.x-px,h.y-py)<50){h.vx=dx*.2+Math.random()*2-1;h.vy=-3-Math.random()*3;h.burst=true;pile[h.i]=Math.max(0,pile[h.i]-h.s*.5);hearts.push(h)}else keep.push(h)}
+landed=keep
+});
+c.addEventListener('pointerleave',()=>px=null);
+let stars=[];
+function shooting(){
+if(!still&&stars.length<3&&Math.random()<.012)stars.push({x:W*(.3+Math.random()*.9),y:Math.random()*H*.4,v:9+Math.random()*5,t:1});
+stars=stars.filter(s=>{
+s.x-=s.v;s.y+=s.v*.5;s.t-=.014;
+const g=x.createLinearGradient(s.x,s.y,s.x+120,s.y-60);
+g.addColorStop(0,`rgba(255,255,255,${Math.max(0,s.t)})`);g.addColorStop(1,'rgba(255,209,102,0)');
+x.strokeStyle=g;x.lineWidth=2.5;x.lineCap='round';x.beginPath();x.moveTo(s.x,s.y);x.lineTo(s.x+120,s.y-60);x.stroke();
+return s.t>0})
+}
+function tick(){
+x.clearRect(0,0,W,H);
+shooting();
+if(hearts.length<120&&Math.random()<(still?.02:.11))hearts.push(make(Math.random()*W,-20,false));
+for(const h of landed)heart(h,h.y);
+hearts=hearts.filter(h=>{
+h.p+=.03;
+if(h.burst){h.vy+=.08;h.vx*=.98;if(h.vy>2){h.vy=2;h.burst=false}}
+h.x+=h.vx+Math.sin(h.p)*.5;h.y+=h.vy;h.vx*=.97;
+if(h.x<0)h.x=W;if(h.x>W)h.x=0;
+const i=Math.min(pile.length-1,h.x/12|0);
+if(h.vy>0&&h.y>H-pile[i]-h.s*.5){
+if(pile[i]<H*.12&&landed.length<300){h.i=i;h.y=H-pile[i]-h.s*.5;pile[i]+=h.s*.5;landed.push(h)}
+return false}
+heart(h,h.y);return true});
+requestAnimationFrame(tick)
+}
+tick();
+const $=id=>document.getElementById(id);
+let opening;
+$('open').onclick=()=>{
+$('open').style.display=$('intro').style.display='none';
+if(still){$('card').style.display='block';return}
+$('env').style.display='block';
+opening=setTimeout(()=>{$('env').style.display='none';$('card').style.display='block'},1900)
+};
+const first=$('msg').innerHTML;
+$('back').onclick=()=>{$('card').classList.remove('done');$('msg').innerHTML=first;document.querySelector('.row').style.display='';dodge=0;$('no').style.display=$('no').style.transform=$('yes').style.transform='';clearTimeout(opening);$('card').style.display=$('env').style.display='none';$('open').style.display=$('intro').style.display=''};
+let dodge=0;
+function run(){
+if(dodge>=6){$('no').style.display='none';return}
+dodge++;
+$('no').style.transform=`translate(${Math.random()*120-60}px,${(dodge%2?-1:1)*(50+Math.random()*60)}px)`;
+$('yes').style.transform=`scale(${1+dodge*.08})`
+}
+$('no').onpointerenter=run;$('no').onclick=run;
+$('yes').onclick=()=>{
+$('msg').innerHTML='BIGHUGG !!<br>ขอให้วันนี้เป็นวันที่ดีของแฟนนะคะ มุมุ<br><span style="font-size:1rem;color:#a9a4a7">- qurenex -</span>';
+$('card').classList.add('done');
+document.querySelector('.row').style.display='none';
+$('card').style.display='none';
+if(!still)$('env').style.display='block';
+opening=setTimeout(()=>{
+$('env').style.display='none';$('card').style.display='block';
+let n=0;const t=setInterval(()=>{burst(Math.random()*W,Math.random()*H*.6,35);if(++n>7)clearInterval(t)},250)
+},still?0:1900)
+};
+</script>
+</body>
+</html>
